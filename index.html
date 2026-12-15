@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Watch this · NovaStream</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0f13">
+<!-- link previews (Messenger, Viber, Telegram, WhatsApp): the poster itself travels as a picture in the message -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NovaStream">
+<meta property="og:title" content="A friend shared something to watch">
+<meta property="og:description" content="Tap to open it in NovaStream.">
+<meta property="og:image" content="https://mantrak21.github.io/NovaStream-share/og.png">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0d0f13; color: #f4efe6;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 24px; }
+  .bg { position: fixed; inset: 0; background-size: cover; background-position: center; filter: blur(40px) brightness(.35); transform: scale(1.2); z-index: -1; }
+  main { width: min(380px, 100%); text-align: center; }
+  .poster { width: 210px; aspect-ratio: 2/3; border-radius: 18px; object-fit: cover; box-shadow: 0 24px 60px rgba(0,0,0,.6); background: #1b1e25; }
+  .kick { margin: 22px 0 4px; color: #d9a84e; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+  h1 { margin: 0; font: 600 28px/1.15 Georgia, "Times New Roman", serif; }
+  .year { color: rgba(244,239,230,.6); margin-top: 6px; }
+  a.btn { display: block; margin-top: 22px; padding: 16px; border-radius: 999px; background: #d9a84e; color: #121214; font-weight: 700; text-decoration: none; font-size: 17px; }
+  a.alt { display: block; margin-top: 12px; padding: 14px; border-radius: 999px; background: rgba(255,255,255,.08); color: #f4efe6; text-decoration: none; }
+  .small { margin-top: 18px; font-size: 13px; color: rgba(244,239,230,.45); }
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<main>
+  <img class="poster" id="poster" alt="">
+  <div class="kick">Watch this</div>
+  <h1 id="name">Something to watch</h1>
+  <div class="year" id="year"></div>
+  <a class="btn" id="open" href="#">▶ Open in NovaStream</a>
+  <a class="alt" id="info" href="#" rel="noopener">More about it</a>
+  <div class="small">Opens the app if it's installed on this phone or TV.</div>
+</main>
+<script>
+  // everything comes from the link itself (after #): nothing is sent anywhere, no tracking, no account
+  // short links: #m/tt123 or #s/tt123 (+ /name when there is no IMDb id); older long links: #t=…&id=…&n=…
+  const h = location.hash.slice(1); let type = "movie", id = "", name = "Something to watch", year = "", poster = "";
+  if (/^[ms]\//.test(h)) { const p = h.split("/"); type = p[0] === "s" ? "series" : "movie"; id = decodeURIComponent(p[1] || ""); if (p[2]) name = decodeURIComponent(p[2]); }
+  else { const q = new URLSearchParams(h); type = q.get("t") === "series" ? "series" : "movie"; id = q.get("id") || ""; name = q.get("n") || name; year = q.get("y") || ""; poster = q.get("p") || ""; }
+  function show() {
+    document.getElementById("name").textContent = name;
+    document.getElementById("year").textContent = year;
+    document.title = name + (year ? " (" + year + ")" : "") + " · Watch this";
+    const im = document.getElementById("poster");
+    if (/^https:\/\//.test(poster)) { im.style.display = ""; im.src = poster; document.getElementById("bg").style.backgroundImage = "url('" + poster.replace(/'/g, "") + "')"; }
+    else im.style.display = "none";
+  }
+  show();
+  // name, year and poster from Cinemeta (public film data, no account)
+  if (/^tt\d+$/.test(id)) fetch("https://v3-cinemeta.strem.io/meta/" + type + "/" + id + ".json").then((r) => r.json()).then((j) => {
+    const m = j && j.meta; if (!m) return; name = m.name || name; year = String(m.releaseInfo || m.year || "").slice(0, 4); poster = m.poster || poster; show();
+  }).catch(() => {});
+  const imdb = /^tt\d+$/.test(id) ? "https://www.imdb.com/title/" + id + "/" : "https://www.imdb.com/find/?q=" + encodeURIComponent(name + (year ? " " + year : ""));
+  document.getElementById("info").href = imdb;
+  const path = "title/" + type + "/" + id.split("/").map(encodeURIComponent).join("/");
+  const android = /Android/i.test(navigator.userAgent);
+  const open = android
+    ? "intent://" + path + "#Intent;scheme=novastream;package=io.novastream.app;S.browser_fallback_url=" + encodeURIComponent(imdb) + ";end"
+    : "novastream://" + path;
+  const btn = document.getElementById("open"); btn.href = open;
+  if (!id) btn.style.display = "none";
+  // straight into the app on Android (in-app browsers that block this still have the button)
+  if (android && id) setTimeout(() => { location.href = open; }, 300);
+</script>
+</body>
+</html>
