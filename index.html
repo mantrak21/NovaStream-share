@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Watch this · NovaStream</title>
 <meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="theme-color" content="#0d0f13">
 <!-- link previews (Messenger, Viber, Telegram, WhatsApp): the poster itself travels as a picture in the message -->
 <meta property="og:type" content="website">
@@ -25,6 +26,8 @@
   .year { color: rgba(244,239,230,.6); margin-top: 6px; }
   a.btn { display: block; margin-top: 22px; padding: 16px; border-radius: 999px; background: #d9a84e; color: #121214; font-weight: 700; text-decoration: none; font-size: 17px; }
   a.alt { display: block; margin-top: 12px; padding: 14px; border-radius: 999px; background: rgba(255,255,255,.08); color: #f4efe6; text-decoration: none; }
+  @media (orientation: landscape) and (max-height: 600px) { main { display: grid; grid-template-columns: 150px 1fr; gap: 0 22px; text-align: left; width: min(640px, 100%); align-items: center; } .poster { width: 150px; grid-row: span 6; } .kick { margin-top: 0; } }
+  .ver { position: fixed; right: 10px; bottom: 8px; font-size: 11px; color: rgba(244,239,230,.25); }
   .small { margin-top: 18px; font-size: 13px; color: rgba(244,239,230,.45); }
 </style>
 </head>
@@ -37,7 +40,8 @@
   <div class="year" id="year"></div>
   <a class="btn" id="open" href="#">▶ Open in NovaStream</a>
   <a class="alt" id="info" href="#" rel="noopener">More about it</a>
-  <div class="small">Opens the app if it's installed on this phone or TV.</div>
+  <div class="small" id="hint"></div>
+  <div class="ver">page v3</div>
 </main>
 <script>
   // everything comes from the link itself (after #): nothing is sent anywhere, no tracking, no account
@@ -61,14 +65,19 @@
   const imdb = /^tt\d+$/.test(id) ? "https://www.imdb.com/title/" + id + "/" : "https://www.imdb.com/find/?q=" + encodeURIComponent(name + (year ? " " + year : ""));
   document.getElementById("info").href = imdb;
   const path = "title/" + type + "/" + id.split("/").map(encodeURIComponent).join("/");
-  const android = /Android/i.test(navigator.userAgent);
-  const open = android
-    ? "intent://" + path + "#Intent;scheme=novastream;package=io.novastream.app;S.browser_fallback_url=" + encodeURIComponent(imdb) + ";end"
-    : "novastream://" + path;
+  const ua = navigator.userAgent, android = /Android/i.test(ua);
+  // Messenger / Facebook / Instagram open links in their own browser, which often won't hand them to another app
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger/i.test(ua);
+  // no fallback address: if the app doesn't open, you simply stay here (it used to jump to IMDb after a second)
+  const open = android ? "intent://" + path + "#Intent;scheme=novastream;package=io.novastream.app;end" : "novastream://" + path;
   const btn = document.getElementById("open"); btn.href = open;
   if (!id) btn.style.display = "none";
-  // straight into the app on Android (in-app browsers that block this still have the button)
-  if (android && id) setTimeout(() => { location.href = open; }, 300);
+  const hint = document.getElementById("hint");
+  if (inApp) hint.innerHTML = "Doesn't open? Tap <b>⋮</b> at the top → <b>Open in Chrome</b>, then the button again.";
+  else if (android) hint.textContent = "Opens NovaStream if it's installed on this phone or TV.";
+  else hint.textContent = "Opens NovaStream on this computer (the first time your browser asks which app to use: choose NovaStream).";
+  // straight into the app in a normal browser (in-app browsers block it, so there the button is the way)
+  if (android && id && !inApp) setTimeout(() => { location.href = open; }, 300);
 </script>
 </body>
 </html>
