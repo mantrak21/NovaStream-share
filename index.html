@@ -41,7 +41,7 @@
   <a class="btn" id="open" href="#">▶ Open in NovaStream</a>
   <a class="alt" id="info" href="#" rel="noopener">More about it</a>
   <div class="small" id="hint"></div>
-  <div class="ver">page v3</div>
+  <div class="ver">page v4</div>
 </main>
 <script>
   // everything comes from the link itself (after #): nothing is sent anywhere, no tracking, no account
@@ -59,12 +59,20 @@
   }
   show();
   // name, year and poster from Cinemeta (public film data, no account)
-  if (/^tt\d+$/.test(id)) fetch("https://v3-cinemeta.strem.io/meta/" + type + "/" + id + ".json").then((r) => r.json()).then((j) => {
+  if (!/^tv\//.test(h) && /^tt\d+$/.test(id)) fetch("https://v3-cinemeta.strem.io/meta/" + type + "/" + id + ".json").then((r) => r.json()).then((j) => {
     const m = j && j.meta; if (!m) return; name = m.name || name; year = String(m.releaseInfo || m.year || "").slice(0, 4); poster = m.poster || poster; show();
   }).catch(() => {});
   const imdb = /^tt\d+$/.test(id) ? "https://www.imdb.com/title/" + id + "/" : "https://www.imdb.com/find/?q=" + encodeURIComponent(name + (year ? " " + year : ""));
   document.getElementById("info").href = imdb;
-  const path = "title/" + type + "/" + id.split("/").map(encodeURIComponent).join("/");
+  // #tv/<code>: the QR on a Samsung TV's sign-in screen (camera apps only open web links, so the QR points here)
+  const tv = (h.match(/^tv\/([0-9A-Za-z]{12})$/) || [])[1];
+  if (tv) {
+    name = "Sign in the TV"; year = "Open NovaStream on this phone and say yes"; poster = ""; id = tv; show();
+    document.title = "Sign in the TV · NovaStream";
+    document.getElementById("info").style.display = "none";
+    document.getElementById("open").textContent = "▶ Open NovaStream to sign in the TV";
+  }
+  const path = tv ? "tvlogin/" + tv : "title/" + type + "/" + id.split("/").map(encodeURIComponent).join("/");
   const ua = navigator.userAgent, android = /Android/i.test(ua);
   // Messenger / Facebook / Instagram open links in their own browser, which often won't hand them to another app
   const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger/i.test(ua);
